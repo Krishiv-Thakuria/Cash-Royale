@@ -1,0 +1,1349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cash Royale</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #1a237e 0%, #283593 50%, #3949ab 100%);
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            padding: 20px;
+            position: relative;
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+        
+        /* Floating Money Animation */
+        .floating-money {
+            position: fixed;
+            font-size: 2em;
+            pointer-events: none;
+            z-index: 1;
+            animation: floatMoney 8s linear infinite;
+            opacity: 0.8;
+        }
+        
+        @keyframes floatMoney {
+            0% {
+                transform: translateY(100vh) rotate(0deg);
+                opacity: 0;
+            }
+            10% {
+                opacity: 0.8;
+            }
+            90% {
+                opacity: 0.8;
+            }
+            100% {
+                transform: translateY(-100px) rotate(360deg);
+                opacity: 0;
+            }
+        }
+        
+        #gameContainer {
+            background: rgba(255, 255, 255, 0.98);
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.4),
+                        0 0 0 4px rgba(255, 215, 0, 0.3);
+            padding: 30px;
+            max-width: 1400px;
+            width: 100%;
+            position: relative;
+            z-index: 10;
+        }
+        
+        h1 {
+            text-align: center;
+            color: #333;
+            font-size: 3em;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+        
+        /* Hide main title when not on start screen */
+        #gameScreen h1,
+        #setupScreen h1,
+        #instructionsScreen h1,
+        #gameOverScreen h1 {
+            display: none;
+        }
+        
+        #roundInfo {
+            text-align: center;
+            font-size: 1.5em;
+            color: #555;
+            margin-bottom: 20px;
+            font-weight: bold;
+            min-height: 30px;
+            white-space: nowrap;
+        }
+        
+        #timer {
+            text-align: center;
+            font-size: 1.2em;
+            color: #f5576c;
+            margin-bottom: 20px;
+            font-weight: bold;
+            min-height: 30px;
+            white-space: nowrap;
+        }
+        
+        #playersContainer {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .player-card {
+            background: white;
+            border-radius: 15px;
+            padding: 20px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            transition: border-color 0.3s ease, box-shadow 0.3s ease;
+            border: 4px solid transparent;
+            position: relative;
+            overflow: hidden;
+            min-height: 400px;
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .player-card.ready {
+            border-color: #4caf50;
+            box-shadow: 0 4px 20px rgba(76, 175, 80, 0.4);
+        }
+        
+        .player-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 5px;
+            background: var(--player-color);
+        }
+        
+        .player-name {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        
+        .player-color-dot {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--player-color);
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+        }
+        
+        .cash-display {
+            font-size: 3em;
+            font-weight: bold;
+            color: #333;
+            margin: 20px 0;
+            transition: all 0.3s ease;
+            font-family: 'Courier New', Courier, monospace;
+            min-width: 200px;
+            text-align: center;
+            display: inline-block;
+        }
+        
+        .cash-display.gain {
+            color: #4caf50;
+            text-shadow: 0 0 10px rgba(76, 175, 80, 0.5);
+        }
+        
+        .cash-display.loss {
+            color: #f44336;
+            text-shadow: 0 0 10px rgba(244, 67, 54, 0.5);
+        }
+        
+        .change-indicator-container {
+            height: 35px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-top: 5px;
+            position: relative;
+        }
+        
+        .change-indicator {
+            font-size: 1.2em;
+            font-weight: bold;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+            min-width: 80px;
+            text-align: center;
+            height: 1.2em;
+            line-height: 1.2em;
+        }
+        
+        .change-indicator.show {
+            opacity: 1;
+        }
+        
+        .change-indicator.positive {
+            color: #4caf50;
+        }
+        
+        .change-indicator.negative {
+            color: #f44336;
+        }
+        
+        .action-display {
+            font-size: 1.8em;
+            color: #666;
+            margin: 15px 0;
+            padding: 15px;
+            background: #f5f5f5;
+            border-radius: 10px;
+            min-height: 70px;
+            max-height: 90px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            border: 3px solid transparent;
+            transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+            text-align: center;
+            width: 100%;
+            box-sizing: border-box;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+        }
+        
+        .action-display.ready {
+            background: #e8f5e9;
+            color: #2e7d32;
+            font-weight: bold;
+            border-color: #4caf50;
+            font-size: 1.8em;
+            box-shadow: 0 4px 15px rgba(76, 175, 80, 0.3);
+        }
+        
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+            flex-wrap: wrap;
+        }
+        
+        .control-btn {
+            padding: 12px 20px;
+            border: 3px solid #ddd;
+            border-radius: 10px;
+            background: white;
+            cursor: pointer;
+            font-size: 1.1em;
+            transition: all 0.2s ease;
+            font-weight: bold;
+        }
+        
+        .control-btn:hover:not(:disabled) {
+            background: #f0f0f0;
+            border-color: #999;
+        }
+        
+        .control-btn.active {
+            background: var(--player-color);
+            color: white;
+            border-color: var(--player-color);
+        }
+        
+        .control-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        #eventsContainer {
+            background: #f9f9f9;
+            border-radius: 15px;
+            padding: 20px;
+            max-height: 300px;
+            overflow-y: auto;
+            margin-bottom: 20px;
+        }
+        
+        #eventsTitle {
+            font-size: 1.3em;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 15px;
+        }
+        
+        .event-message {
+            padding: 8px 12px;
+            margin: 5px 0;
+            background: white;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+            font-size: 0.95em;
+            color: #555;
+            animation: slideIn 0.3s ease;
+        }
+        
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(-20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+        
+        #statusBar {
+            text-align: center;
+            padding: 15px;
+            background: #f5f5f5;
+            border-radius: 10px;
+            font-size: 1.1em;
+            font-weight: bold;
+            color: #555;
+            min-height: 50px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        #statusBar.waiting {
+            background: #fff3cd;
+            color: #856404;
+        }
+        
+        #statusBar.ready {
+            background: #d4edda;
+            color: #155724;
+        }
+        
+        #statusBar.processing {
+            background: #d1ecf1;
+            color: #0c5460;
+        }
+        
+        #gameOverScreen {
+            display: none;
+            text-align: center;
+            padding: 40px;
+        }
+        
+        #gameOverScreen.show {
+            display: block;
+        }
+        
+        #gameOverTitle {
+            font-size: 3em;
+            color: #f5576c;
+            margin-bottom: 30px;
+            font-weight: bold;
+        }
+        
+        .winner-card {
+            background: #667eea;
+            color: white;
+            padding: 20px;
+            border-radius: 15px;
+            margin: 15px 0;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+        }
+        
+        .final-score {
+            background: white;
+            padding: 15px;
+            border-radius: 10px;
+            margin: 10px 0;
+            color: #333;
+            font-size: 1.2em;
+        }
+        
+        #restartBtn {
+            margin-top: 30px;
+            padding: 15px 40px;
+            font-size: 1.2em;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 10px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s ease;
+        }
+        
+        #restartBtn:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+        
+        #playerCountSelector {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+        
+        #playerCountSelector select {
+            padding: 10px 20px;
+            font-size: 1.1em;
+            border-radius: 8px;
+            border: 2px solid #ddd;
+            cursor: pointer;
+        }
+        
+        #startGameBtn {
+            padding: 12px 30px;
+            font-size: 1.1em;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            margin-left: 10px;
+            transition: all 0.2s ease;
+        }
+        
+        #startGameBtn:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+        
+        #helpPanel {
+            background: #e3f2fd;
+            border: 2px solid #2196F3;
+            border-radius: 10px;
+            padding: 0;
+            margin-bottom: 0;
+            max-height: 0;
+            overflow: hidden;
+            opacity: 0;
+            transition: max-height 0.3s ease, opacity 0.3s ease, padding 0.3s ease, margin-bottom 0.3s ease;
+        }
+        
+        #helpPanel.show {
+            max-height: 500px;
+            opacity: 1;
+            padding: 15px;
+            margin-bottom: 20px;
+        }
+        
+        #helpToggle {
+            background: #2196F3;
+            color: white;
+            border: none;
+            padding: 8px 15px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 0.9em;
+            margin-bottom: 10px;
+        }
+        
+        #helpToggle:hover {
+            background: #1976D2;
+        }
+        
+        .action-explanation {
+            background: white;
+            padding: 10px;
+            margin: 8px 0;
+            border-radius: 5px;
+            border-left: 4px solid #2196F3;
+        }
+        
+        /* Start Screen Styles - Clash Royale Inspired */
+        #startScreen {
+            text-align: center;
+            padding: 60px 30px;
+            min-height: 500px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            z-index: 10;
+        }
+        
+        #startScreen h1 {
+            font-size: 6em;
+            font-weight: 900;
+            margin-bottom: 40px;
+            background: linear-gradient(180deg, #ffd700 0%, #ffed4e 50%, #ffd700 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 0 0 30px rgba(255, 215, 0, 0.5);
+            letter-spacing: 4px;
+            animation: titlePulse 2s ease-in-out infinite;
+            position: relative;
+            text-transform: uppercase;
+            filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.3));
+        }
+        
+        @keyframes titlePulse {
+            0%, 100% {
+                transform: scale(1);
+            }
+            50% {
+                transform: scale(1.08);
+            }
+        }
+        
+        #startScreen h1::before {
+            content: '💰';
+            position: absolute;
+            left: -100px;
+            font-size: 0.8em;
+            animation: coinSpin 3s linear infinite;
+            filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
+        }
+        
+        #startScreen h1::after {
+            content: '💰';
+            position: absolute;
+            right: -100px;
+            font-size: 0.8em;
+            animation: coinSpin 3s linear infinite reverse;
+            filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.3));
+        }
+        
+        @keyframes coinSpin {
+            from {
+                transform: rotate(0deg) scale(1);
+            }
+            50% {
+                transform: rotate(180deg) scale(1.2);
+            }
+            to {
+                transform: rotate(360deg) scale(1);
+            }
+        }
+        
+        .play-button {
+            font-size: 2.8em;
+            font-weight: 900;
+            padding: 30px 100px;
+            background: linear-gradient(180deg, #ffd700 0%, #ffed4e 50%, #ffa500 100%);
+            color: #1a237e;
+            border: 4px solid #fff;
+            border-radius: 50px;
+            cursor: pointer;
+            box-shadow: 0 8px 30px rgba(255, 215, 0, 0.5), 
+                        0 4px 15px rgba(0, 0, 0, 0.3),
+                        inset 0 2px 5px rgba(255, 255, 255, 0.5);
+            transition: all 0.2s ease;
+            text-transform: uppercase;
+            letter-spacing: 3px;
+            margin-top: 40px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .play-button::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: linear-gradient(45deg, transparent, rgba(255, 255, 255, 0.4), transparent);
+            transform: rotate(45deg);
+            animation: buttonShine 3s infinite;
+        }
+        
+        @keyframes buttonShine {
+            0% {
+                left: -50%;
+            }
+            100% {
+                left: 150%;
+            }
+        }
+        
+        .play-button:hover {
+            transform: translateY(-5px) scale(1.05);
+            box-shadow: 0 12px 40px rgba(255, 215, 0, 0.6), 
+                        0 6px 20px rgba(0, 0, 0, 0.4),
+                        inset 0 2px 5px rgba(255, 255, 255, 0.6);
+            background: linear-gradient(180deg, #ffed4e 0%, #ffd700 50%, #ffa500 100%);
+        }
+        
+        .play-button:active {
+            transform: translateY(-2px) scale(1.02);
+        }
+        
+        .play-button span {
+            position: relative;
+            z-index: 1;
+        }
+        
+        /* Instructions Screen */
+        #instructionsScreen {
+            display: none;
+            padding: 40px;
+            max-width: 1000px;
+            margin: 0 auto;
+        }
+        
+        #instructionsScreen h2 {
+            text-align: center;
+            font-size: 3em;
+            color: #667eea;
+            margin-bottom: 40px;
+            font-weight: 900;
+        }
+        
+        .goal-card {
+            background: #667eea;
+            color: white;
+            border-radius: 20px;
+            padding: 25px 30px;
+            margin-bottom: 30px;
+            text-align: center;
+            box-shadow: 0 4px 20px rgba(102, 126, 234, 0.3);
+            font-size: 1.3em;
+            font-weight: 600;
+        }
+        
+        .action-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .action-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            border-top: 5px solid;
+        }
+        
+        .action-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+        }
+        
+        .action-card.explore {
+            border-top-color: #4CAF50;
+        }
+        
+        .action-card.steal {
+            border-top-color: #F44336;
+        }
+        
+        .action-card.defend {
+            border-top-color: #2196F3;
+        }
+        
+        .action-card-icon {
+            font-size: 3em;
+            text-align: center;
+            margin-bottom: 15px;
+        }
+        
+        .action-card-title {
+            font-size: 1.5em;
+            font-weight: bold;
+            color: #333;
+            margin-bottom: 12px;
+            text-align: center;
+        }
+        
+        .action-card-description {
+            color: #666;
+            line-height: 1.6;
+            font-size: 1em;
+            text-align: center;
+        }
+        
+        .pro-tip-card {
+            background: #fff3cd;
+            border-left: 5px solid #ffc107;
+            border-radius: 15px;
+            padding: 20px 25px;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        .pro-tip-card strong {
+            color: #856404;
+            font-size: 1.1em;
+        }
+        
+        .pro-tip-card p {
+            color: #856404;
+            margin: 0;
+            font-size: 1.05em;
+        }
+        
+        .controls-section {
+            background: #e3f2fd;
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 30px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        .controls-section h3 {
+            color: #1976D2;
+            font-size: 1.5em;
+            margin-bottom: 20px;
+            text-align: center;
+            font-weight: bold;
+        }
+        
+        .controls-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+        }
+        
+        .control-item {
+            background: white;
+            border-radius: 10px;
+            padding: 15px;
+            text-align: center;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+        
+        .control-item-player {
+            font-weight: bold;
+            color: #1976D2;
+            font-size: 1.1em;
+            margin-bottom: 8px;
+        }
+        
+        .control-item-keys {
+            color: #555;
+            font-size: 0.95em;
+        }
+        
+        .control-key {
+            display: inline-block;
+            background: #667eea;
+            color: white;
+            padding: 4px 10px;
+            border-radius: 5px;
+            font-weight: 600;
+            margin: 0 2px;
+            font-size: 0.9em;
+        }
+        
+        #instructionsScreen .play-button {
+            display: block;
+            margin: 40px auto 0;
+        }
+        
+        /* Photo Capture Screen Styles */
+        #photoCaptureScreen {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100%;
+            padding: 60px 40px;
+        }
+        
+        #photoCaptureTitle {
+            font-size: 2.5em;
+            margin-bottom: 40px;
+            color: #333;
+            font-weight: 600;
+            text-align: center;
+        }
+        
+        #photoCaptureContent {
+            max-width: 700px;
+            width: 100%;
+            margin: 0 auto;
+        }
+        
+        #photoCaptureCard {
+            background: white;
+            border-radius: 16px;
+            padding: 50px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.1);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        
+        #photoCapturePlayerInfo {
+            font-size: 1.4em;
+            font-weight: 600;
+            padding: 18px 30px;
+            background: #667eea;
+            color: white;
+            border-radius: 8px;
+            margin-bottom: 30px;
+            text-align: center;
+            width: 100%;
+        }
+        
+        #photoCapturePreview {
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 30px 0;
+            min-height: 400px;
+        }
+        
+        #cameraPreview,
+        #capturedPhotoImg {
+            max-width: 100%;
+            max-height: 500px;
+            border-radius: 12px;
+            background: #000;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+        
+        #capturedPhotoImg {
+            border: 3px solid #e0e0e0;
+        }
+        
+        #photoCaptureButtons {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 12px;
+            margin-top: 30px;
+            width: 100%;
+        }
+        
+        .photo-capture-btn {
+            font-size: 1.1em;
+            font-weight: 600;
+            padding: 14px 32px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            color: white;
+        }
+        
+        .photo-capture-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+        
+        .photo-capture-btn:active {
+            transform: translateY(0);
+        }
+        
+        #startCameraBtn {
+            background: #667eea;
+        }
+        
+        #startCameraBtn:hover {
+            background: #5568d3;
+        }
+        
+        #capturePhotoBtn {
+            background: #4CAF50;
+        }
+        
+        #capturePhotoBtn:hover {
+            background: #45a049;
+        }
+        
+        #retakePhotoBtn {
+            background: #FF9800;
+        }
+        
+        #retakePhotoBtn:hover {
+            background: #F57C00;
+        }
+        
+        #confirmPhotoBtn {
+            background: #2196F3;
+        }
+        
+        #confirmPhotoBtn:hover {
+            background: #1976D2;
+        }
+        
+        #skipPhotoBtn {
+            background: #9e9e9e;
+        }
+        
+        #skipPhotoBtn:hover {
+            background: #757575;
+        }
+        
+        #playerNameInput {
+            width: 100%;
+            padding: 12px 16px;
+            font-size: 1.1em;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            box-sizing: border-box;
+            transition: border-color 0.2s ease;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        #playerNameInput:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        #photoCaptureError {
+            color: #f44336;
+            margin-top: 20px;
+            font-size: 1em;
+            text-align: center;
+            padding: 12px;
+            background: #ffebee;
+            border-radius: 6px;
+            border-left: 4px solid #f44336;
+        }
+        
+        #continueBtn {
+            padding: 12px 30px;
+            font-size: 1.1em;
+            background: #667eea;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-weight: 600;
+            transition: all 0.2s ease;
+        }
+        
+        #continueBtn:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+        }
+        
+        /* Countdown Overlay Styles */
+        #countdownOverlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.95);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 10001;
+        }
+        
+        #countdownOverlay.show {
+            display: flex;
+        }
+        
+        #countdownNumber {
+            font-size: 15em;
+            font-weight: 900;
+            color: #667eea;
+            text-shadow: 0 0 40px rgba(102, 126, 234, 0.8), 0 0 80px rgba(102, 126, 234, 0.6);
+            animation: countdownPulse 0.8s ease-out;
+        }
+        
+        @keyframes countdownPulse {
+            0% {
+                transform: scale(0.3);
+                opacity: 0;
+            }
+            50% {
+                transform: scale(1.2);
+            }
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+        
+        #countdownGo {
+            font-size: 10em;
+            font-weight: 900;
+            color: #4CAF50;
+            text-shadow: 0 0 40px rgba(76, 175, 80, 0.8), 0 0 80px rgba(76, 175, 80, 0.6);
+            animation: goPulse 0.6s ease-out;
+        }
+        
+        @keyframes goPulse {
+            0% {
+                transform: scale(0.5);
+                opacity: 0;
+            }
+            50% {
+                transform: scale(1.3);
+            }
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+        
+        /* Flash Overlay Styles */
+        .flash-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.9);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 10000;
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.5s ease, visibility 0.5s ease;
+        }
+        
+        .flash-overlay.show {
+            opacity: 1;
+            visibility: visible;
+        }
+        
+        .flash-content {
+            text-align: center;
+            animation: flashPulse 0.6s ease-out;
+        }
+        
+        @keyframes flashPulse {
+            0% {
+                transform: scale(0.5);
+                opacity: 0;
+            }
+            50% {
+                transform: scale(1.1);
+            }
+            100% {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+        
+        .flash-photo-container {
+            margin-bottom: 30px;
+        }
+        
+        .flash-photo {
+            width: 250px;
+            height: 250px;
+            border-radius: 50%;
+            border: 8px solid white;
+            box-shadow: 0 0 40px rgba(255, 255, 255, 0.5), 0 0 80px rgba(102, 126, 234, 0.8);
+            object-fit: cover;
+            animation: photoGlow 2s ease-in-out infinite;
+        }
+        
+        @keyframes photoGlow {
+            0%, 100% {
+                box-shadow: 0 0 40px rgba(255, 255, 255, 0.5), 0 0 80px rgba(102, 126, 234, 0.8);
+            }
+            50% {
+                box-shadow: 0 0 60px rgba(255, 255, 255, 0.8), 0 0 120px rgba(102, 126, 234, 1);
+            }
+        }
+        
+        .flash-message {
+            font-size: 4em;
+            font-weight: 900;
+            color: white;
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.8), 
+                         0 0 40px rgba(102, 126, 234, 0.8),
+                         3px 3px 6px rgba(0, 0, 0, 0.5);
+            animation: messageShake 0.5s ease-out;
+            letter-spacing: 3px;
+        }
+        
+        @keyframes messageShake {
+            0%, 100% {
+                transform: translateX(0);
+            }
+            25% {
+                transform: translateX(-10px);
+            }
+            75% {
+                transform: translateX(10px);
+            }
+        }
+        
+        /* Video Intro Styles */
+        #videoIntroOverlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            z-index: 99999;
+            display: none;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        #videoIntroOverlay.show {
+            display: flex;
+        }
+        
+        #introVideo {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+        
+        /* Image Intro Styles */
+        #imageIntroOverlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: #000;
+            z-index: 99998;
+            display: none;
+            justify-content: center;
+            align-items: center;
+        }
+        
+        #imageIntroOverlay.show {
+            display: flex;
+        }
+        
+        #introImage {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+    </style>
+</head>
+<body>
+    <div id="gameContainer">
+        <!-- Start Screen -->
+        <div id="startScreen">
+            <h1>Cash Royale</h1>
+            <button class="play-button" id="startPlayBtn">
+                <span>▶ Play</span>
+            </button>
+        </div>
+        
+        <!-- Floating Money Elements -->
+        <div id="floatingMoneyContainer"></div>
+        
+        <!-- Instructions Screen -->
+        <div id="instructionsScreen">
+            <h2>📖 How to Play</h2>
+            
+            <div class="goal-card">
+                🎯 Goal: Get the most Cash after 10 rounds!
+            </div>
+            
+            <div class="action-cards">
+                <div class="action-card explore">
+                    <div class="action-card-icon">🎲</div>
+                    <div class="action-card-title">Explore</div>
+                    <div class="action-card-description">
+                        Roll the dice! You'll randomly get 1-5 Cash based on your roll. Roll a 6 and hit the JACKPOT for 10 Cash! It's all chance!
+                    </div>
+                </div>
+                
+                <div class="action-card steal">
+                    <div class="action-card-icon">🪙</div>
+                    <div class="action-card-title">Steal</div>
+                    <div class="action-card-description">
+                        Steal 4 Cash from a random opponent! But if they're defending, there's only a 25% chance you'll succeed.
+                    </div>
+                </div>
+                
+                    <div class="action-card defend">
+                    <div class="action-card-icon">🛡️</div>
+                    <div class="action-card-title">Defend</div>
+                    <div class="action-card-description">
+                        Get 2 Cash AND block 75% of steals this round! Perfect when you think someone might steal from you!
+                    </div>
+                </div>
+            </div>
+            
+            <div class="pro-tip-card">
+                <p><strong>💡 Pro Tip:</strong> Everyone picks at the same time, so you have to guess what others will do!</p>
+            </div>
+            
+            <div class="controls-section">
+                <h3>⌨️ Controls</h3>
+                <div class="controls-grid">
+                    <div class="control-item">
+                        <div class="control-item-player">Player 1</div>
+                        <div class="control-item-keys">
+                            <span class="control-key">A</span> Explore
+                            <span class="control-key">S</span> Steal
+                            <span class="control-key">D</span> Defend
+                        </div>
+                    </div>
+                    <div class="control-item">
+                        <div class="control-item-player">Player 2</div>
+                        <div class="control-item-keys">
+                            <span class="control-key">J</span> Explore
+                            <span class="control-key">K</span> Steal
+                            <span class="control-key">L</span> Defend
+                        </div>
+                    </div>
+                    <div class="control-item">
+                        <div class="control-item-player">Player 3</div>
+                        <div class="control-item-keys">
+                            <span class="control-key">1</span> Explore
+                            <span class="control-key">2</span> Steal
+                            <span class="control-key">3</span> Defend
+                        </div>
+                    </div>
+                    <div class="control-item">
+                        <div class="control-item-player">Player 4</div>
+                        <div class="control-item-keys">
+                            <span class="control-key">7</span> Explore
+                            <span class="control-key">8</span> Steal
+                            <span class="control-key">9</span> Defend
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <button class="play-button" id="instructionsPlayBtn">
+                <span>▶ Start Game</span>
+            </button>
+        </div>
+        
+        <div id="setupScreen" style="display: none;">
+            <div id="playerCountSelector" style="text-align: center; padding: 40px;">
+                <h2 style="font-size: 2em; margin-bottom: 30px; color: #333;">Choose Players</h2>
+                <label for="numPlayers" style="font-size: 1.3em; margin-right: 15px; color: #555;">Number of Players: </label>
+                <select id="numPlayers" style="padding: 12px 25px; font-size: 1.2em; border-radius: 8px; border: 2px solid #ddd; cursor: pointer; margin-right: 15px;">
+                    <option value="2">2 Players</option>
+                    <option value="3">3 Players</option>
+                    <option value="4">4 Players</option>
+                </select>
+                <button id="startGameBtn" class="play-button" style="font-size: 1.5em; padding: 15px 50px; display: inline-block;">
+                    <span>▶ Start</span>
+                </button>
+            </div>
+        </div>
+        
+        <!-- Photo Capture Screen -->
+        <div id="photoCaptureScreen" style="display: none;">
+            <h2 id="photoCaptureTitle">📸 Player Setup</h2>
+            <div id="photoCaptureContent">
+                <div id="photoCaptureCard">
+                    <div id="photoCapturePlayerInfo">
+                        Player 1
+                    </div>
+                    <div id="photoCaptureNameInput" style="margin-bottom: 25px; width: 100%;">
+                        <label for="playerNameInput" style="display: block; font-size: 1.1em; font-weight: 600; margin-bottom: 10px; color: #333;">Enter your name:</label>
+                        <input type="text" id="playerNameInput" placeholder="Enter your name" style="width: 100%; padding: 12px 16px; font-size: 1.1em; border: 2px solid #e0e0e0; border-radius: 8px; box-sizing: border-box; transition: border-color 0.2s ease;" maxlength="20">
+                    </div>
+                    <div id="photoCapturePreview">
+                        <video id="cameraPreview" autoplay playsinline style="display: none;"></video>
+                        <canvas id="photoCanvas" style="display: none;"></canvas>
+                        <div id="photoPreview" style="display: none;">
+                            <img id="capturedPhotoImg" src="" alt="Captured photo">
+                        </div>
+                    </div>
+                    <div id="photoCaptureButtons">
+                        <button id="startCameraBtn" class="photo-capture-btn">
+                            📷 Take Photo
+                        </button>
+                        <button id="capturePhotoBtn" class="photo-capture-btn" style="display: none;">
+                            📸 Capture Photo
+                        </button>
+                        <button id="retakePhotoBtn" class="photo-capture-btn" style="display: none;">
+                            🔄 Retake
+                        </button>
+                        <button id="skipPhotoBtn" class="photo-capture-btn" style="background: #9e9e9e;">
+                            ⏭️ Skip Photo
+                        </button>
+                        <button id="confirmPhotoBtn" class="photo-capture-btn" style="display: none;">
+                            ✅ Continue
+                        </button>
+                    </div>
+                    <div id="photoCaptureError" style="display: none;"></div>
+                </div>
+            </div>
+        </div>
+        
+        <div id="gameScreen" style="display: none;" tabindex="0">
+            <button id="helpToggle">📖 Show/Hide Help</button>
+            <div id="helpPanel">
+                <h3 style="margin-bottom: 10px; color: #1976D2;">What's Happening?</h3>
+                <div class="action-explanation">
+                    <strong>🎲 Explore:</strong> Roll the dice! You'll randomly get 1-5 Cash based on your roll. Roll a 6 and hit the JACKPOT for 10 Cash! It's all chance - you don't pick the number! 🎲
+                </div>
+                <div class="action-explanation">
+                    <strong>🪙 Steal:</strong> Steal 4 Cash from a random opponent! But watch out - if they chose Defend, there's only a 25% chance you'll succeed. No risk, no reward! 😎
+                </div>
+                <div class="action-explanation">
+                    <strong>🛡️ Defend:</strong> Get 2 Cash AND block 75% of steals this round! Perfect when you think someone might try to steal from you! 🛡️
+                </div>
+                <p style="margin-top: 10px; font-size: 0.9em; color: #555;">💡 <strong>Remember:</strong> Everyone picks at the same time! You can change your choice anytime before time runs out. After everyone picks (or timeout), see what happened and press SPACE to continue!</p>
+            </div>
+            <div id="roundInfo">Round <span id="currentRound">1</span> / <span id="maxRounds">10</span></div>
+            <div id="timer"></div>
+            
+            <div id="playersContainer"></div>
+            
+            <div id="roundSummary" style="display: none; background: #fff3cd; border: 3px solid #ffc107; border-radius: 15px; padding: 20px; margin-bottom: 20px; text-align: center;">
+                <h2 style="color: #856404; margin-bottom: 15px;">📊 Round Results</h2>
+                <div id="roundSummaryContent" style="font-size: 1.1em; color: #856404; line-height: 1.8; margin-bottom: 15px;"></div>
+                <button id="continueBtn">Continue to Next Round (or press SPACE)</button>
+            </div>
+            
+            <div id="eventsContainer">
+                <div id="eventsTitle">📜 Round Events</div>
+                <div id="eventsList"></div>
+            </div>
+            
+            <div id="statusBar" class="waiting">Waiting for players to choose actions...</div>
+        </div>
+        
+        <div id="gameOverScreen">
+            <div id="gameOverTitle">🎉 Game Over! 🎉</div>
+            <div id="finalScores"></div>
+            <button id="restartBtn">Play Again</button>
+        </div>
+    </div>
+    
+    <!-- Video Intro Overlay -->
+    <div id="videoIntroOverlay">
+        <video id="introVideo" autoplay>
+            <source src="Game intro.mp4" type="video/mp4">
+            Your browser does not support the video tag.
+        </video>
+    </div>
+    
+    <!-- Image Intro Overlay -->
+    <div id="imageIntroOverlay">
+        <img id="introImage" src="Cash Royale image.png" alt="Cash Royale">
+    </div>
+    
+    <!-- Countdown Overlay -->
+    <div id="countdownOverlay">
+        <div id="countdownNumber">3</div>
+        <div id="countdownGo" style="display: none;">GO!</div>
+    </div>
+    
+    <script src="game.js"></script>
+</body>
+</html>
+
